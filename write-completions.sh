@@ -5,11 +5,11 @@ if [ ! -d "$COMPLETIONS_FOLDER" ]; then
     mkdir -p "$COMPLETIONS_FOLDER"
 fi
 
-if [ ! -f "$COMPLETIONS_FOLDER/_compresspdf" ]; then
-    cat > "$COMPLETIONS_FOLDER/_compresspdf" <<'EOF'
-#compdef compresspdf
+if [ ! -f "$COMPLETIONS_FOLDER/_compress-pdf" ]; then
+    cat > "$COMPLETIONS_FOLDER/_compress-pdf" <<'EOF'
+#compdef compress-pdf
 
-_compresspdf() {
+_compress-pdf() {
   _arguments -s \
     '(-l --level)'{-l,--level}'[compression level]:(screen ebook printer prepress):(screen ebook printer prepress)' \
     '(-h --help)'{-h,--help}'[show help]' \
@@ -17,7 +17,7 @@ _compresspdf() {
     '2:output file:_files -g "*.pdf"'
 }
 EOF
-    echo "Written _compresspdf"
+    echo "Written _compress-pdf"
 else
-    echo "_compresspdf already exists"
+    echo "_compress-pdf already exists"
 fi
