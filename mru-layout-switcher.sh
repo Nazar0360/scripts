@@ -1,14 +1,29 @@
 #!/usr/bin/env bash
 
-DBUS_SERVICE="org.kde.keyboard"
-DBUS_PATH="/Layouts"
-DBUS_INTERFACE="org.kde.KeyboardLayouts"
 REORDER_DELAY=0.5
-
-NUM_LAYOUTS=$(gdbus call --session \
-        --dest "$DBUS_SERVICE" \
-        --object-path "$DBUS_PATH" \
+if busctl --user status "org.kde.keyboard" &> /dev/null; then
+    DBUS_SERVICE="org.kde.keyboard"
+    DBUS_PATH="/Layouts"
+    DBUS_INTERFACE="org.kde.KeyboardLayouts"
+    NUM_LAYOUTS=$(gdbus call --session \
+            --dest "$DBUS_SERVICE" \
+            --object-path "$DBUS_PATH" \
         --method "$DBUS_INTERFACE.getLayoutsList" | grep -oE "\('[^']*', '[^']*', '[^']*'\)" | wc -l)
+    GET_LAYOUT="getLayout"
+    SET_LAYOUT="setLayout"
+elif busctl --user status "org.nazar0360.LayoutBridge" &> /dev/null; then
+    DBUS_SERVICE="org.nazar0360.LayoutBridge"
+    DBUS_PATH="/org/nazar0360/LayoutBridge"
+    DBUS_INTERFACE="org.nazar0360.LayoutBridge"
+    NUM_LAYOUTS=$(gdbus call --session \
+            --dest "$DBUS_SERVICE" \
+            --object-path "$DBUS_PATH" \
+        --method "$DBUS_INTERFACE.GetCount" | sed "s/(.* //;s/,)//")
+    GET_LAYOUT="GetCurrentIndex"
+    SET_LAYOUT="SwitchIndex"
+else
+    NUM_LAYOUTS=0
+fi
 
 if (( NUM_LAYOUTS == 0 )); then
     echo "No keyboard layouts found" >&2
@@ -28,7 +43,7 @@ for ((n = 0; n < NUM_LAYOUTS; n++)); do
     layouts+=("$n")
 done
 
-i="$(qdbus6 "$DBUS_SERVICE" "$DBUS_PATH" "$DBUS_INTERFACE.getLayout")"
+i="$(qdbus "$DBUS_SERVICE" "$DBUS_PATH" "$DBUS_INTERFACE.$GET_LAYOUT")"
 
 if ! [[ "$i" =~ ^[0-9]+$ ]] || (( i >= NUM_LAYOUTS )); then
     echo "Invalid current layout index: $i" >&2
@@ -54,7 +69,7 @@ schedule_reorder () {
 
 toggle () {
     local next=$(( (i + 1) % NUM_LAYOUTS ))
-    if qdbus6 "$DBUS_SERVICE" "$DBUS_PATH" "$DBUS_INTERFACE.setLayout" "${layouts[$next]}" > /dev/null; then
+    if qdbus "$DBUS_SERVICE" "$DBUS_PATH" "$DBUS_INTERFACE.$SET_LAYOUT" "${layouts[$next]}" > /dev/null; then
         i=$next
         ((generation++))
 
