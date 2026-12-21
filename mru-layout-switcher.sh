@@ -11,6 +11,7 @@ if busctl --user status "org.kde.keyboard" &> /dev/null; then
         --method "$DBUS_INTERFACE.getLayoutsList" | grep -oE "\('[^']*', '[^']*', '[^']*'\)" | wc -l)
     GET_LAYOUT="getLayout"
     SET_LAYOUT="setLayout"
+    echo "Using the org.kde.keyboard D-Bus service"
 elif busctl --user status "org.nazar0360.LayoutBridge" &> /dev/null; then
     DBUS_SERVICE="org.nazar0360.LayoutBridge"
     DBUS_PATH="/org/nazar0360/LayoutBridge"
@@ -21,8 +22,10 @@ elif busctl --user status "org.nazar0360.LayoutBridge" &> /dev/null; then
         --method "$DBUS_INTERFACE.GetCount" | sed "s/(.* //;s/,)//")
     GET_LAYOUT="GetCurrentIndex"
     SET_LAYOUT="SwitchIndex"
+    echo "Using the custom org.nazar0360.LayoutBridge D-Bus service"
 else
-    NUM_LAYOUTS=0
+    echo "No matching D-Bus service found" >&2
+    exit 1
 fi
 
 if (( NUM_LAYOUTS == 0 )); then
