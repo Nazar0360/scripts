@@ -1,0 +1,23 @@
+#!/bin/sh -e
+
+usage()
+{
+    echo "Usage: $(basename "$0") input_filename output_filename"
+}
+
+if [ ! -f "$1" ]
+then
+    usage
+    echo "No input file"
+    exit 2
+fi
+
+
+if [ ! -n "$2" ]
+then
+    usage
+    echo "No output file"
+    exit 2
+fi
+
+ffmpeg -i "$1" -c:v libx264 -crf 23 -preset medium -c:a aac -b:a 128k -movflags +faststart "$2"
