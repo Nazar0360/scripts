@@ -1,0 +1,42 @@
+#!/bin/sh -e
+
+output=
+
+while getopts "o:" opt; do
+    case "$opt" in
+        o) output="$OPTARG" ;;
+        *) exit 2 ;;
+    esac
+done
+
+shift $((OPTIND - 1))
+
+if [ "$#" -eq 0 ]; then
+    echo "Usage: $0 [-o output] input ..." >&2
+    exit 2
+fi
+
+if [ -n "$output" ] && [ "$#" -ne 1 ]; then
+    echo "Error: -o can only be used with one input file" >&2
+    exit 2
+fi
+
+convert()
+{
+    input="$1"
+    output="$2"
+
+    ffmpeg -i "$input" -c:v copy -c:a pcm_s16le "$output"
+}
+
+for file in "$@"; do
+    if [ -n "$output" ]; then
+        dest="$output"
+    else
+        name="${file##*/}"
+        name="${name%.*}"
+        dest="$name.mov"
+    fi
+
+    convert "$file" "$dest"
+done
